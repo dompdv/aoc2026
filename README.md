@@ -4,7 +4,7 @@ A batteries included starter pack for participating in [Advent of Code](https://
 
 ## Usage
 
-There are 25 modules, 25 tests, and 50 mix tasks.
+There are 12 modules, 12 tests, and 24 mix tasks.
 
 1. Fill in the tests with the example solutions.
 1. Write your implementation.
