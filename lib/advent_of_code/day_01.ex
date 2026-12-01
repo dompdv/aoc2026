@@ -1,4 +1,15 @@
 defmodule AdventOfCode.Day01 do
+  def part1(args) do
+    args |> process(&(freq(&1) >= freq(&2)))
+  end
+
+  def part2(args) do
+    args |> process(&(freq(&1) <= freq(&2)))
+  end
+
+  def id({i, _}), do: i
+  def freq({_, f}), do: f
+
   def process(args, sort_function) do
     args
     |> String.split("\n", trim: true)
@@ -6,15 +17,6 @@ defmodule AdventOfCode.Day01 do
     |> Enum.frequencies()
     |> Enum.sort(&sort_function.(&1, &2))
     |> Enum.take(3)
-    |> Enum.map(&elem(&1, 0))
-    |> Enum.reduce(1, &(&1 * &2))
-  end
-
-  def part1(args) do
-    args |> process(fn {_, f1}, {_, f2} -> f1 >= f2 end)
-  end
-
-  def part2(args) do
-    args |> process(fn {_, f1}, {_, f2} -> f1 <= f2 end)
+    |> Enum.reduce(1, &(id(&1) * &2))
   end
 end
