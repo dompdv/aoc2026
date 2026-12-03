@@ -1,4 +1,46 @@
 defmodule AdventOfCode.Day03 do
+  # The difference between part1 & part2 is the way you filter the trees to consider
+
+  # part1 : only the trees on the right of the considered tree, on the same row
+  def part1(args), do: count(args, fn {r, _}, {x, _} -> x == r end)
+
+  # part2 : only the trees on the right of the considered tree, on the same row or above
+  def part2(args), do: count(args, fn {r, c}, {x, y} -> x >= r and y <= c end)
+
+  # Main algorithm preparation
+  def count(args, filtering_function) do
+    trees = args |> parse()
+    # Consider the trees one by one, scanning from top to bottom and from left to right
+    go_count(0, Enum.sort(trees), trees, filtering_function)
+  end
+
+  # Algorithm itself
+  def go_count(n_squares, [], _, _), do: n_squares
+
+  def go_count(so_far, [t1 | r_trees], trees, filtering) do
+    # Filter trees to consider for the main top segment of a portential square
+    r_trees
+    |> Enum.filter(fn t2 -> filtering.(t1, t2) end)
+    # For each segement, check if there is a square
+    |> Enum.reduce(so_far, fn t2, count -> count + square?(t1, t2, trees) end)
+    # Iterate
+    |> go_count(r_trees, trees, filtering)
+  end
+
+  # Considering an upper segment of a square, compute the 2 other points and check if
+  # there are 2 trees at those 2 locations
+  def square?({r1, c1}, {r2, c2}, trees) do
+    {v_r, v_c} = {r2 - r1, c2 - c1}
+    {r3, c3} = {r1 + v_c, c1 - v_r}
+    {r4, c4} = {r3 + v_r, c3 + v_c}
+
+    if {r3, c3} in trees and {r4, c4} in trees,
+      do: 1,
+      else: 0
+  end
+
+  # Parsing
+  # Outcome : a MapSet([{row,col}...]) of the trees
   def parse_line(l, r, m) do
     l
     |> String.to_charlist()
@@ -14,45 +56,5 @@ defmodule AdventOfCode.Day03 do
     |> String.split("\n", trim: true)
     |> Enum.with_index()
     |> Enum.reduce(MapSet.new(), fn {l, r}, acc -> parse_line(l, r, acc) end)
-  end
-
-  def part1(args) do
-    trees = args |> parse()
-    go_count(0, Enum.sort(trees), trees)
-  end
-
-  def go_count(n_squares, [], _), do: n_squares
-
-  def go_count(so_far, [{r, _} = t1 | r_trees], trees) do
-    Enum.filter(r_trees, fn {x, _} -> x == r end)
-    |> Enum.reduce(so_far, fn t2, count -> count + v_square?(t1, t2, trees) end)
-    |> go_count(r_trees, trees)
-  end
-
-  def v_square?({r, c1}, {r, c2}, trees) do
-    if {r + c2 - c1, c1} in trees and {r + c2 - c1, c2} in trees, do: 1, else: 0
-  end
-
-  def part2(args) do
-    trees = args |> parse()
-    go_count2(0, Enum.sort(trees), trees)
-  end
-
-  def go_count2(n_squares, [], _), do: n_squares
-
-  def go_count2(so_far, [{r, c} = t1 | r_trees], trees) do
-    Enum.filter(r_trees, fn {x, y} -> x >= r and y <= c end)
-    |> Enum.reduce(so_far, fn t2, count -> count + square?(t1, t2, trees) end)
-    |> go_count2(r_trees, trees)
-  end
-
-  def square?({r1, c1}, {r2, c2}, trees) do
-    {v_r, v_c} = {r2 - r1, c2 - c1}
-    {r3, c3} = {r1 + v_c, c1 - v_r}
-    {r4, c4} = {r3 + v_r, c3 + v_c}
-
-    if {r1, c1} in trees and {r2, c2} in trees and {r3, c3} in trees and {r4, c4} in trees,
-      do: 1,
-      else: 0
   end
 end
