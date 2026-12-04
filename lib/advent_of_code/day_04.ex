@@ -24,11 +24,10 @@ defmodule AdventOfCode.Day04 do
   end
 
   def works_for_chunks(line, chunk_size) do
-    # Chunk the line
-    list = Enum.chunk_every(line, chunk_size)
+    # We are going to compare all chunks between them.
+    # Indexing them avoid comparing twice 2 chunks and a chunk with itself
+    indexed = line |> Stream.chunk_every(chunk_size) |> Stream.with_index()
 
-    # We are going to compare all chunks between them. Indexed avoid comparing twice 2 chunks and a chunk with itself
-    indexed = Stream.with_index(list)
     # Using Streams to avoid creating big lists in memory
     # The flat_map and map creates a cartesian product
     Stream.flat_map(indexed, fn {a, i1} ->
@@ -53,16 +52,15 @@ defmodule AdventOfCode.Day04 do
     # If there is a "?" then compare character by character
     if ?? in a or ?? in b do
       # Stop as soon as 2 chars don't match
-      Enum.reduce_while(
-        Enum.zip(a, b),
-        true,
-        fn
-          {c, c}, _ -> {:cont, true}
-          {??, _}, _ -> {:cont, true}
-          {_, ??}, _ -> {:cont, true}
-          _, _ -> {:halt, false}
-        end
-      )
+      Stream.zip(a, b)
+      |> Stream.drop_while(fn
+        {c, c} -> true
+        {??, _} -> true
+        {_, ??} -> true
+        _ -> false
+      end)
+      |> Enum.take(1)
+      |> then(&(&1 == []))
     else
       # no "?" and strings are different
       false
