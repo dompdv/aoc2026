@@ -1,9 +1,6 @@
 defmodule AdventOfCode.Day04 do
   def part1(args) do
-    args
-    |> String.split("\n", trim: true)
-    |> Enum.map(&find_shortest_instruction/1)
-    |> Enum.sum()
+    args |> String.split("\n", trim: true) |> Enum.sum_by(&find_shortest_instruction/1)
   end
 
   def part2(args) do
@@ -34,36 +31,23 @@ defmodule AdventOfCode.Day04 do
       Stream.map(indexed, fn {b, i2} -> {a, i1, b, i2} end)
     end)
     # compare once
-    |> Stream.filter(fn {_a, i1, _b, i2} -> i1 < i2 end)
-    # stop at first non match
-    |> Stream.drop_while(fn {a, _i1, b, _i2} -> match(a, b) end)
-    |> Enum.take(1)
-    # if they all match then we have compared all chunks => it works
-    |> then(&(&1 == []))
+    |> Stream.filter(fn {a, i1, b, i2} -> i1 < i2 and a != b end)
+    # Consider only different chunks
+    |> Stream.map(fn {a, _i1, b, _i2} -> {a, b} end)
+    |> Stream.uniq()
+    # stop at first non match (short circuit)
+    |> Enum.all?(fn {a, b} -> match(a, b) end)
   end
 
   # Check that 2 strings match
   # Simple case : the 2 strings are equal
   def match(a, a), do: true
+
   # Trim to the shortest string if the 2 string have different lengths
   def match(a, b) when length(a) > length(b), do: match(Enum.take(a, length(b)), b)
 
   def match(a, b) do
-    # If there is a "?" then compare character by character
-    if ?? in a or ?? in b do
-      # Stop as soon as 2 chars don't match
-      Stream.zip(a, b)
-      |> Stream.drop_while(fn
-        {c, c} -> true
-        {??, _} -> true
-        {_, ??} -> true
-        _ -> false
-      end)
-      |> Enum.take(1)
-      |> then(&(&1 == []))
-    else
-      # no "?" and strings are different
-      false
-    end
+    # Stop as soon as 2 chars don't match
+    Enum.all?(Stream.zip(a, b), fn {c1, c2} -> c1 == ?? or c2 == ?? or c1 == c2 end)
   end
 end
