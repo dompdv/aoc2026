@@ -1,11 +1,11 @@
 defmodule AdventOfCode.Day05 do
   # Part 1: explore to level 3
-  def part1(args), do: go(fn level, _, _ -> level >= 3 end, args)
+  def part1(args), do: args |> go(fn level, _, _ -> level >= 3 end)
 
   # Part 2: explore to 9999 (dedup by value)
-  def part2(args), do: go(fn _, next_one, acc -> next_one > 9999 or next_one in acc end, args)
+  def part2(args), do: args |> go(fn _, next_one, acc -> next_one > 9999 or next_one in acc end)
 
-  def go(stop_function, args) do
+  def go(args, stop_function) do
     press_all(0, 0, MapSet.new([0]), parse(args), stop_function) |> Enum.sum()
   end
 
