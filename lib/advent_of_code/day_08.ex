@@ -3,10 +3,10 @@ defmodule AdventOfCode.Day08 do
   def part2(args), do: run(args, 100_000_000_000_000)
 
   def run(args, to_add) do
-    {seed, start, len, len_seed} = args |> parse()
+    {seed, start, len} = args |> parse()
 
     for location <- (start + to_add)..(start + to_add + len - 1) do
-      letter_at(location, seed, len_seed)
+      letter_at(location, seed, length(seed))
     end
   end
 
@@ -33,6 +33,6 @@ defmodule AdventOfCode.Day08 do
     seed = seed_s |> String.trim_leading("Seed: ") |> String.to_charlist()
     start = password_s |> String.trim_leading("Password start: ") |> String.to_integer()
     len = len_s |> String.trim_leading("Password length: ") |> String.to_integer()
-    {seed, start, len, length(seed)}
+    {seed, start, len}
   end
 end
