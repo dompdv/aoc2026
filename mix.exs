@@ -22,7 +22,8 @@ defmodule AdventOfCode.MixProject do
   defp deps do
     [
       {:benchee, "~> 1.5.1"},
-      {:ssl_verify_fun, "~> 1.1.9", manager: :rebar3, override: true}
+      {:ssl_verify_fun, "~> 1.1.9", manager: :rebar3, override: true},
+      {:matrix_operation, "~> 0.5.0"}
     ]
   end
 end

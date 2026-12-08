@@ -1,7 +1,53 @@
 defmodule AdventOfCode.Day06 do
-  @directions [{-1, 0}, {0, 1}, {1, 0}, {0, -1}]
+  def part1(args) do
+    {graph, points, size} = parse(args)
+    find_middle(graph, points, size)
+  end
 
-  def part1(_args) do
+  def find_middle(graph, points, size) do
+    corners = graph |> Enum.filter(&(length(elem(&1, 1)) == 2)) |> Enum.map(&elem(&1, 0))
+    distances = for p <- points, into: %{}, do: {p, size * size}
+    target_length = size - 1
+
+    Enum.reduce(corners, nil, fn c, acc ->
+      new_set =
+        launch_shortest_path(c, distances, points, graph)
+        |> Enum.filter(&(elem(&1, 1) == target_length))
+        |> Enum.map(&elem(&1, 0))
+        |> MapSet.new()
+
+      if acc == nil, do: new_set, else: MapSet.intersection(acc, new_set)
+    end)
+    |> Enum.take(1)
+    |> hd()
+  end
+
+  def launch_shortest_path(from, distances, points, graph) do
+    shortest_path(points, distances |> Map.put(from, 0), graph)
+  end
+
+  def shortest_path(points, distances, graph) do
+    if MapSet.size(points) == 0 do
+      distances
+    else
+      {next_point, current_dist} =
+        distances
+        |> Enum.filter(&(elem(&1, 0) in points))
+        |> Enum.min_by(&elem(&1, 1))
+
+      points = MapSet.delete(points, next_point)
+
+      distances =
+        Enum.reduce(Map.get(graph, next_point), distances, fn point_to, dist ->
+          dist_to = Map.get(dist, point_to)
+          if dist_to < current_dist + 1, do: dist, else: Map.put(dist, point_to, current_dist + 1)
+        end)
+
+      shortest_path(points, distances, graph)
+    end
+  end
+
+  def part2(_args) do
     args = """
     7-8
     6-9,8
@@ -12,75 +58,33 @@ defmodule AdventOfCode.Day06 do
     8-3
     """
 
-    links = args |> parse()
+    {graph, points, size} = parse(args)
+    middle = find_middle(graph, points, size)
+    from_middle = launch_shortest_path(middle, %{}, points, graph)
 
-    [{light, neigbors}] =
-      links
-      |> Enum.filter(fn {_, nb} -> length(nb) == 4 end)
-      |> Enum.take(1)
-      |> IO.inspect(label: "Starting Point")
+    Enum.reduce(0..(size - 1), %{}, fn dist, acc ->
+      circle =
+        Enum.filter(from_middle, &(elem(&1, 1) == dist))
+        |> Enum.map(&elem(&1, 0))
+        |> IO.inspect(label: "circle")
 
-    positions =
-      neigbors
-      |> Enum.zip(@directions)
-      |> Enum.reduce(Map.new([{light, {0, 0}}]), fn {l, p}, acc -> Map.put(acc, l, p) end)
-
-    all_neigbors =
-      neigbors
-      |> Enum.flat_map(&Map.get(links, &1))
-      |> Enum.uniq()
-      |> Enum.filter(&(not Map.has_key?(positions, &1)))
-      |> dbg()
-
-    scan(all_neigbors, positions, links)
-  end
-
-  def free_cells_around(a_cell, airfield) do
-    {r, c} = Map.get(airfield, a_cell)
-    values = Map.values(airfield)
-
-    Enum.map(@directions, fn {dr, dc} -> {r + dr, c + dc} end)
-    |> Enum.filter(&(&1 not in values))
-    |> MapSet.new()
-  end
-
-  def intersect([set | sets]), do: intersect(sets, set)
-  def intersect([], result), do: result
-  def intersect([set | sets], result), do: intersect(sets, MapSet.intersection(set, result))
-
-  def scan([], airfield, _), do: airfield
-
-  def scan([light | rest], airfield, links) do
-    IO.inspect({light, rest, airfield}, label: "scan:")
-
-    where_to =
-      Map.get(links, light)
-      |> Enum.filter(&Map.has_key?(airfield, &1))
-      |> Enum.map(&free_cells_around(&1, airfield))
-      |> intersect()
-      |> Enum.take(1)
-      |> hd()
-      |> dbg()
-
-    airfield = Map.put(airfield, light, where_to)
-
-    new_rest =
-      Enum.reduce(Map.get(links, light), rest, fn l, acc ->
-        if Map.has_key?(airfield, l), do: acc, else: [l | acc]
+      Enum.reduce(circle, acc, fn c, n_acc ->
+        IO.inspect(c, label: "c")
+        conn = Map.get(graph, c) |> IO.inspect(label: "conn")
+        _inside = conn |> Enum.filter(&Map.has_key?(n_acc, &1)) |> IO.inspect(label: "inside")
       end)
-      |> IO.inspect(label: "new_rest")
-
-    scan(new_rest, airfield, links)
-  end
-
-  def part2(args) do
-    args |> parse()
+    end)
   end
 
   def parse(args) do
-    args
-    |> String.split("\n", trim: true)
-    |> Enum.reduce(Map.new(), fn line, acc -> parse_line(line, acc) end)
+    graph =
+      args
+      |> String.split("\n", trim: true)
+      |> Enum.reduce(Map.new(), fn line, acc -> parse_line(line, acc) end)
+
+    points = graph |> Enum.map(&elem(&1, 0)) |> MapSet.new()
+    size = MapSet.size(points) |> :math.sqrt() |> round()
+    {graph, points, size}
   end
 
   def parse_line(line, links) do
