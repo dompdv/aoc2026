@@ -39,7 +39,9 @@ defmodule AdventOfCode.Day07 do
       |> Enum.with_index()
       |> Map.new()
 
-    build_matrix(clues, variables, constants) |> elem(0)
+    {_matrix, vec} = build_matrix(clues, variables, constants)
+    m_size = length(variables)
+    for i <- 0..(m_size - 1), do: vec[i]
   end
 
   def build_matrix(clues, variables, constants) do
