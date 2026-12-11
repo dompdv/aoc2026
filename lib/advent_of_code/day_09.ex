@@ -202,17 +202,20 @@ defmodule AdventOfCode.Day09 do
         empties = Enum.any?(new_l_poss, fn {_, l} -> length(l) == 0 end)
 
         cond do
-          map_size(new_l_poss) == 0 and loop?(new_l_wire) and not empties ->
+          map_size(new_l_poss) == 0 and loop?(new_l_wire) ->
             IO.inspect("FINI")
             {:halt, {new_l_poss, new_l_wire}}
 
           map_size(new_l_poss) == 0 or empties ->
-            {:halt, :dead_end}
+            {:cont, :dead_end}
 
           true ->
             case explore({new_l_poss, new_l_wire}) do
-              :dead_end -> {:cont, nil}
-              res -> {:halt, res}
+              :dead_end ->
+                {:cont, nil}
+
+              res ->
+                {:halt, res}
             end
         end
       end
